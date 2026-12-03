@@ -240,8 +240,20 @@ em_reais = False
 if dolar:  # sem o dólar do dia não dá para converter, então o seletor só aparece quando ele existe
     # a unidade fica no link (?unidade=reais), assim dá para mandar o app já aberto em reais
     opcoes = {"dolar": "US$ por tonelada", "reais": "R$ por saca de 60 kg"}
-    inicial = opcoes.get(st.query_params.get("unidade"), opcoes["dolar"])
-    escolha = st.segmented_control("Unidade", list(opcoes.values()), default=inicial, label_visibility="collapsed")
+    # o valor inicial vai uma vez só para o session_state: se o default mudasse a cada clique,
+    # o Streamlit recriaria o seletor e o primeiro clique se perderia
+    if "unidade" not in st.session_state:
+        st.session_state.unidade = opcoes.get(st.query_params.get("unidade"), opcoes["dolar"])
+        st.session_state.unidade_anterior = st.session_state.unidade
+
+    def manter_uma_opcao():
+        """Clicar de novo na opção já marcada desmarcaria tudo: nesse caso, volto para a anterior."""
+        if st.session_state.unidade is None:
+            st.session_state.unidade = st.session_state.unidade_anterior
+        st.session_state.unidade_anterior = st.session_state.unidade
+
+    escolha = st.segmented_control("Unidade", list(opcoes.values()), key="unidade", on_change=manter_uma_opcao,
+                                   label_visibility="collapsed")
     em_reais = escolha == opcoes["reais"]
     st.query_params["unidade"] = "reais" if em_reais else "dolar"
 unidade = "por saca" if em_reais else "por tonelada"
