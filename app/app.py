@@ -25,7 +25,7 @@ FATORES = {
     "fundos": "Posição dos grandes fundos",
 }
 
-st.set_page_config(page_title="Preço da soja", page_icon="🌱", layout="centered")
+st.set_page_config(page_title="Previsão do preço da soja", page_icon="🌱", layout="centered")
 
 # paleta: neutros cinza + um acento verde (Tailwind gray / emerald), uma para cada tema
 ESCURO = st.context.theme.type == "dark"
@@ -84,6 +84,14 @@ header[data-testid="stHeader"] {{ background: transparent; }}
 .pontos {{ display: flex; justify-content: space-between; margin: .25rem 0 .5rem; }}
 .pontos div {{ display: flex; flex-direction: column; align-items: center; gap: .25rem; color: {SUAVE}; font-size: .6875rem; }}
 .pontos i {{ width: .875rem; height: .875rem; border-radius: 50%; }}
+.pontos div {{ position: relative; cursor: pointer; outline: none; padding: .25rem; border-radius: .375rem; }}
+.pontos div:hover, .pontos div:focus {{ background: {BORDA}; }}
+.pontos .dica {{ display: none; position: absolute; top: calc(100% + .25rem); left: 50%; transform: translateX(-50%);
+                 background: {TEXTO}; color: {CARTAO}; font-size: .75rem; line-height: 1.35; padding: .375rem .5rem;
+                 border-radius: .375rem; white-space: nowrap; z-index: 5; text-align: left; }}
+.pontos .dica.esq {{ left: 0; transform: none; }}
+.pontos .dica.dir {{ left: auto; right: 0; transform: none; }}
+.pontos div:hover .dica, .pontos div:focus .dica {{ display: block; }}
 .alerta {{ background: {ALERTA_BG}; color: {ALERTA_TXT}; border-radius: .75rem; padding: .875rem 1.25rem; margin-bottom: 1rem;
            font-size: .9375rem; }}
 .legenda {{ color: {SUAVE}; font-size: .8125rem; }}
@@ -230,9 +238,12 @@ subtitulo = "Preço internacional, média do mês" + (f" · atualizado em {atual
 st.markdown(f'<div class="titulo">{titulo}</div><div class="sub">{subtitulo}</div>', unsafe_allow_html=True)
 em_reais = False
 if dolar:  # sem o dólar do dia não dá para converter, então o seletor só aparece quando ele existe
-    escolha = st.segmented_control("Unidade", ["US$ por tonelada", "R$ por saca de 60 kg"],
-                                   default="US$ por tonelada", label_visibility="collapsed")
-    em_reais = escolha == "R$ por saca de 60 kg"
+    # a unidade fica no link (?unidade=reais), assim dá para mandar o app já aberto em reais
+    opcoes = {"dolar": "US$ por tonelada", "reais": "R$ por saca de 60 kg"}
+    inicial = opcoes.get(st.query_params.get("unidade"), opcoes["dolar"])
+    escolha = st.segmented_control("Unidade", list(opcoes.values()), default=inicial, label_visibility="collapsed")
+    em_reais = escolha == opcoes["reais"]
+    st.query_params["unidade"] = "reais" if em_reais else "dolar"
 unidade = "por saca" if em_reais else "por tonelada"
 
 # 2. a resposta: o preço previsto e a faixa provável
@@ -268,7 +279,34 @@ st.markdown(f"""
 </div>
 """, unsafe_allow_html=True)
 
-# 4. por que o modelo acha isso, como foi o mês passado e os acertos recentes
+# 4. contexto: últimos 2 anos e a previsão
+st.markdown("### Últimos 2 anos e a previsão")
+hist = preco.loc[mes_base - 23:mes_base]
+x0, x1 = mes_base.to_timestamp(), mes_prev.to_timestamp()
+fig = go.Figure()
+fig.add_trace(go.Scatter(x=[x0, x1, x1, x0], y=[atual, b80, a80, atual], mode="lines", fill="toself",
+                         fillcolor=VERDE_FAIXA, line=dict(width=0), hoverinfo="skip"))
+fig.add_trace(go.Scatter(x=hist.index.to_timestamp(), y=hist, mode="lines", line=dict(color=TEXTO, width=2),
+                         customdata=[mes_curto(m) for m in hist.index],
+                         hovertemplate="%{customdata} · <b>US$ %{y:.0f}</b><extra></extra>"))
+fig.add_trace(go.Scatter(x=[x0, x1], y=[atual, prevista], mode="lines", line=dict(color=VERDE, width=2, dash="dot"),
+                         hoverinfo="skip"))
+fig.add_trace(go.Scatter(x=[x1], y=[prevista], mode="markers", marker=dict(size=10, color=VERDE),
+                         error_y=dict(type="data", symmetric=False, array=[b80 - prevista], arrayminus=[prevista - a80],
+                                      color=VERDE, thickness=2, width=6),
+                         hovertemplate=f"previsão para {mes_curto(mes_prev)} · <b>US$ %{{y:.0f}}</b><br>"
+                                       f"faixa provável: {usd(a80)} a {usd(b80)}<extra></extra>"))
+fig.add_annotation(x=x1, y=b80, text=f"<b>{prevista:.0f}</b>", showarrow=False, yanchor="bottom", yshift=6,
+                   font=dict(color=VERDE, size=13))
+ticks = pd.period_range(hist.index[0], mes_prev, freq="M")[::6]
+fig.update_xaxes(range=[hist.index[0].to_timestamp(), (mes_prev + 3).to_timestamp()], tickvals=ticks.to_timestamp(),
+                 ticktext=[mes_curto(t) for t in ticks])
+aviso_dolar = " · fica em dólar para não misturar o câmbio de épocas diferentes" if em_reais else ""
+st.markdown(f'<div class="legenda">US$ por tonelada · a faixa verde é onde o preço deve ficar{aviso_dolar}</div>',
+            unsafe_allow_html=True)
+st.plotly_chart(estilo(fig, 320), width="stretch", config={"displayModeBar": False})
+
+# 5. por que o modelo acha isso, como foi o mês passado e os acertos recentes
 blocos = []
 fatores = previsao.get("fatores")
 if fatores is None and mes_base in tabela.index:  # a previsão salva não guardou os fatores: refaço a conta
@@ -300,10 +338,11 @@ if passado:
 <div class="bloco">
   <div class="topo"><b>Como foi em {mes(m)}</b>{chip}</div>
   <div class="trio">
-    <div>Previ<b>{valor(passado['previsto'])}</b></div>
-    <div>Foi<b>{valor(passado['real'])}</b></div>
+    <div>Previ<b>{usd(passado['previsto'])}</b></div>
+    <div>Foi<b>{usd(passado['real'])}</b></div>
     <div>Diferença<b>{sinal(erro)}</b></div>
   </div>
+  {'<div class="nota">Em US$ por tonelada, porque o dólar de hoje não é o dólar de ' + mes(m) + '.</div>' if em_reais else ''}
 </div>""")
 
 # acertos: as previsões do teste (etapa 07) e, depois dele, as do modelo final, cada uma com a faixa de 80%
@@ -320,9 +359,10 @@ for r in depois:
     acertos.loc[pd.Period(r["mes"], "M")] = [r["previsto"], r["real"], a <= r["real"] <= b]
 ultimos = acertos.iloc[-12:]
 pontos = "".join(
-    f'<div title="{mes_curto(m)}: previ {usd(r.previsto)}, foi {usd(r.real)}">'
-    f'<i style="background:{VERDE if r.ok else "transparent"};border:2px solid {VERDE if r.ok else ALERTA_TXT}"></i>{mes(m)[:1].upper()}</div>'
-    for m, r in ultimos.iterrows())
+    f'<div tabindex="0"><i style="background:{VERDE if r.ok else "transparent"};border:2px solid {VERDE if r.ok else ALERTA_TXT}"></i>'
+    f'{mes(m)[:1].upper()}<span class="dica {"esq" if n < 2 else "dir" if n > 9 else ""}">'
+    f'<b>{mes_curto(m)}</b><br>previ {usd(r.previsto)}<br>foi {usd(r.real)}</span></div>'
+    for n, (m, r) in enumerate(ultimos.iterrows()))
 fim_teste = teste.index[-1] + 1
 if depois:
     treino = pd.Period(config_08["meses_treino"][1], "M") + 1  # último mês previsto que entrou no treino do modelo final
@@ -336,35 +376,10 @@ blocos.append(f"""
     <span class="chip" style="color:{SELO};background:{BORDA}">{int(ultimos["ok"].sum())} de 12 na faixa</span></div>
   <div class="pontos">{pontos}</div>
   <div class="nota">De {mes_curto(ultimos.index[0])} a {mes_curto(ultimos.index[-1])}.
-    Bolinha cheia: o preço real ficou dentro da faixa. Vazia: ficou fora. {origem}
+    Bolinha cheia: o preço real ficou dentro da faixa. Vazia: ficou fora. Toque numa bolinha para ver os valores. {origem}
     No teste inteiro, foram {int(dentro_teste.sum())} de {len(dentro_teste)} meses.</div>
 </div>""")
 st.markdown(f'<div class="pilha">{"".join(blocos)}</div>', unsafe_allow_html=True)
-
-# 5. contexto: últimos 2 anos e a previsão
-st.markdown("### Últimos 2 anos e a previsão")
-hist = preco.loc[mes_base - 23:mes_base]
-x0, x1 = mes_base.to_timestamp(), mes_prev.to_timestamp()
-fig = go.Figure()
-fig.add_trace(go.Scatter(x=[x0, x1, x1, x0], y=[atual, b80, a80, atual], mode="lines", fill="toself",
-                         fillcolor=VERDE_FAIXA, line=dict(width=0), hoverinfo="skip"))
-fig.add_trace(go.Scatter(x=hist.index.to_timestamp(), y=hist, mode="lines", line=dict(color=TEXTO, width=2),
-                         customdata=[mes_curto(m) for m in hist.index],
-                         hovertemplate="%{customdata} · <b>US$ %{y:.0f}</b><extra></extra>"))
-fig.add_trace(go.Scatter(x=[x0, x1], y=[atual, prevista], mode="lines", line=dict(color=VERDE, width=2, dash="dot"),
-                         hoverinfo="skip"))
-fig.add_trace(go.Scatter(x=[x1], y=[prevista], mode="markers", marker=dict(size=10, color=VERDE),
-                         error_y=dict(type="data", symmetric=False, array=[b80 - prevista], arrayminus=[prevista - a80],
-                                      color=VERDE, thickness=2, width=6),
-                         hovertemplate=f"previsão para {mes_curto(mes_prev)} · <b>US$ %{{y:.0f}}</b><br>"
-                                       f"faixa provável: {usd(a80)} a {usd(b80)}<extra></extra>"))
-fig.add_annotation(x=x1, y=b80, text=f"<b>{prevista:.0f}</b>", showarrow=False, yanchor="bottom", yshift=6,
-                   font=dict(color=VERDE, size=13))
-ticks = pd.period_range(hist.index[0], mes_prev, freq="M")[::6]
-fig.update_xaxes(range=[hist.index[0].to_timestamp(), (mes_prev + 3).to_timestamp()], tickvals=ticks.to_timestamp(),
-                 ticktext=[mes_curto(t) for t in ticks])
-st.markdown('<div class="legenda">US$ por tonelada · a faixa verde é onde o preço deve ficar</div>', unsafe_allow_html=True)
-st.plotly_chart(estilo(fig, 320), width="stretch", config={"displayModeBar": False})
 
 # 6. para quem quer saber mais
 meses_chicago = previsao.get("meses_de_chicago", [])
@@ -415,8 +430,10 @@ Por isso usei a média diária de Chicago no lugar. Nos meus testes, as duas sé
 
 cambio = (f" Valores em reais com o dólar PTAX de {brl(dolar[0])} ({dolar[1]:%d/%m}), sem frete nem prêmio de porto."
           if dolar else "")
+fmi_ate = max(m for m in preco.index if str(m) not in meses_chicago)
+fontes = f" Dados mais recentes: FMI até {mes_curto(fmi_ate)}" + (f", Chicago até {cotacao[1]:%d/%m}." if cotacao else ".")
 st.markdown(f'<div class="aviso">Feito para ajudar a planejar compras, vendas e contratos pela média do mês. '
-            f'Não é recomendação de investimento.{cambio}</div>', unsafe_allow_html=True)
+            f'Não é recomendação de investimento.{cambio}{fontes}</div>', unsafe_allow_html=True)
 st.markdown(f"""
 <div class="creditos">
   Feito por <b>Matheus Leineker Stanula</b> · orientação do Prof. Dr. Luiz Fernando Puttow Southier<br>
