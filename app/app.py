@@ -407,6 +407,7 @@ st.markdown(f"""
 <div class="creditos">
   Feito por <b>Matheus Leineker Stanula</b> · orientação do Prof. Dr. Luiz Fernando Puttow Southier<br>
   Oficina de Projetos em Ciência de Dados e IA · UTFPR · <a href="{REPOSITORIO}" target="_blank">código no GitHub</a><br>
-  Baseado no artigo do Prof. Jefferson Tales Oliva e colegas, <a href="https://doi.org/10.1109/ACCESS.2025.3577087" target="_blank"><i>The Use of LSTM Models to Estimate Soybean Pricing</i></a> (IEEE Access, 2025)
+  Baseado no artigo do Prof. Dr. Jefferson Tales Oliva e colegas, <a href="https://doi.org/10.1109/ACCESS.2025.3577087" target="_blank"><i>The Use of LSTM Models to Estimate Soybean Pricing</i></a> (IEEE Access, 2025)<br>
+  Agradecimento ao Prof. Dr. Ives Rene Venturini Pola, pela ajuda com as redes neurais
 </div>
 """, unsafe_allow_html=True)
