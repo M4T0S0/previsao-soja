@@ -210,6 +210,7 @@ def estilo(fig, altura):
 
 previsao, tabela, teste, resumo = carregar()
 modelo = ao_vivo.carregar_modelo()
+config_08 = json.loads((RESULTS / "08_modelo_final" / "config.json").read_text())
 preco = tabela["preco_usd_t"]
 ao_vivo_ok = previsao_ao_vivo()
 if ao_vivo_ok:  # se alguma fonte estiver fora do ar, fico com a última previsão salva na etapa 08
@@ -305,24 +306,37 @@ if passado:
   </div>
 </div>""")
 
-# acertos: as previsões do teste (etapa 07), cada uma com a faixa de 80% do modelo final
+# acertos: as previsões do teste (etapa 07) e, depois dele, as do modelo final, cada uma com a faixa de 80%
 base_teste = tabela.loc[teste.index, "preco_usd_t"]
 real_teste = base_teste * np.exp(teste["alvo"])
 prev_teste = base_teste * np.exp(teste["previsao"])
 e_lo, e_hi = modelo["faixas"]["80%"]
 dentro_teste = (real_teste >= base_teste * np.exp(teste["previsao"] + e_lo)) & (real_teste <= base_teste * np.exp(teste["previsao"] + e_hi))
-ultimos = dentro_teste.iloc[-12:]
+acertos = pd.DataFrame({"previsto": prev_teste.to_numpy(), "real": real_teste.to_numpy(), "ok": dentro_teste.to_numpy()},
+                       index=teste.index + 1)  # indexado pelo mês previsto
+depois = [r for r in previsao.get("recentes", []) if pd.Period(r["mes"], "M") > acertos.index[-1]]
+for r in depois:
+    a, b = r["faixa_80"]
+    acertos.loc[pd.Period(r["mes"], "M")] = [r["previsto"], r["real"], a <= r["real"] <= b]
+ultimos = acertos.iloc[-12:]
 pontos = "".join(
-    f'<div title="{mes_curto(m + 1)}: previ {usd(prev_teste[m])}, foi {usd(real_teste[m])}">'
-    f'<i style="background:{VERDE if ok else "transparent"};border:2px solid {VERDE if ok else ALERTA_TXT}"></i>{mes(m + 1)[:1].upper()}</div>'
-    for m, ok in ultimos.items())
+    f'<div title="{mes_curto(m)}: previ {usd(r.previsto)}, foi {usd(r.real)}">'
+    f'<i style="background:{VERDE if r.ok else "transparent"};border:2px solid {VERDE if r.ok else ALERTA_TXT}"></i>{mes(m)[:1].upper()}</div>'
+    for m, r in ultimos.iterrows())
+fim_teste = teste.index[-1] + 1
+if depois:
+    treino = pd.Period(config_08["meses_treino"][1], "M") + 1  # último mês previsto que entrou no treino do modelo final
+    origem = (f"Até {mes_curto(fim_teste)}, são as previsões do teste. Depois, são do modelo final"
+              + (f" ({mes_curto(fim_teste + 1)} a {mes_curto(treino)} já estavam nos dados de treino dele)." if treino > fim_teste else "."))
+else:
+    origem = "São as previsões do teste."
 blocos.append(f"""
 <div class="bloco">
-  <div class="topo"><b>Acertos nos últimos 12 meses testados</b>
-    <span class="chip" style="color:{SELO};background:{BORDA}">{int(ultimos.sum())} de 12 na faixa</span></div>
+  <div class="topo"><b>Acertos nos últimos 12 meses</b>
+    <span class="chip" style="color:{SELO};background:{BORDA}">{int(ultimos["ok"].sum())} de 12 na faixa</span></div>
   <div class="pontos">{pontos}</div>
-  <div class="nota">De {mes_curto(ultimos.index[0] + 1)} a {mes_curto(ultimos.index[-1] + 1)}.
-    Bolinha cheia: o preço real ficou dentro da faixa. Vazia: ficou fora.
+  <div class="nota">De {mes_curto(ultimos.index[0])} a {mes_curto(ultimos.index[-1])}.
+    Bolinha cheia: o preço real ficou dentro da faixa. Vazia: ficou fora. {origem}
     No teste inteiro, foram {int(dentro_teste.sum())} de {len(dentro_teste)} meses.</div>
 </div>""")
 st.markdown(f'<div class="pilha">{"".join(blocos)}</div>', unsafe_allow_html=True)

@@ -13,6 +13,7 @@ import pandas as pd
 from . import config, dados, features
 
 PASTA_MODELO = Path(__file__).resolve().parents[2] / "results" / "08_modelo_final"
+PASTA_07 = Path(__file__).resolve().parents[2] / "results" / "07_modelos"
 
 
 def carregar_modelo(pasta: Path = PASTA_MODELO) -> dict:
@@ -106,9 +107,19 @@ def baixar_e_prever(modelo: dict | None = None) -> tuple[dict, pd.Series]:
     tabela = montar_tabela(preco, oni, cot, diario)
     previsao = prever(tabela, modelo)
     previsao["meses_de_chicago"] = de_chicago
-    # a previsão que o modelo teria feito um mês atrás, para comparar com o que aconteceu
-    base = pd.Period(previsao["mes_base"], "M")
-    anterior = prever(tabela.loc[:base - 1], modelo)
-    previsao["mes_passado"] = {"mes": str(base), "previsto": anterior["preco_previsto"],
-                               "real": previsao["preco_atual"], "faixa_80": anterior["faixas"]["80%"]}
+    # o que o modelo teria previsto em cada mês depois do fim do teste, para comparar com o que aconteceu
+    previsao["recentes"] = recentes(tabela, modelo)
+    previsao["mes_passado"] = previsao["recentes"][-1]
     return previsao, preco
+
+
+def recentes(tabela: pd.DataFrame, modelo: dict) -> list[dict]:
+    """Previsão × real para os meses entre o fim do teste da etapa 07 e o mês base atual."""
+    teste_fim = pd.Period(json.loads((PASTA_07 / "config.json").read_text())["teste_fim"], "M")
+    base_atual = tabela[modelo["colunas"]].dropna().index[-1]
+    saida = []
+    for b in pd.period_range(teste_fim + 1, base_atual - 1, freq="M"):
+        p = prever(tabela.loc[:b], modelo)
+        saida.append({"mes": str(b + 1), "previsto": p["preco_previsto"],
+                      "real": float(tabela.at[b + 1, "preco_usd_t"]), "faixa_80": p["faixas"]["80%"]})
+    return saida
