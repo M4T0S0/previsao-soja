@@ -42,10 +42,15 @@ Rodo tudo no Kaggle:
 
 O app (`app/app.py`) mostra quanto a soja deve custar, em média, no mês corrente. Ao abrir, ele baixa os dados do dia, monta as features e aplica o modelo da etapa 08. Como o FMI publica o mês com uns 20 dias de atraso, o último mês encerrado vem da média diária de Chicago até o FMI sair (etapa 10). Ele também mostra:
 
-- a faixa onde o preço caiu em 8 de cada 10 meses do teste;
-- o valor em reais por saca de 60 kg, com o dólar PTAX do Banco Central;
-- como foi a previsão do mês anterior;
-- a cotação do dia em Chicago e os últimos 3 anos de preço.
+- a faixa onde o preço caiu em 8 de cada 10 meses do teste, desenhada numa barra;
+- os preços em US$ por tonelada ou em R$ por saca de 60 kg, com o dólar PTAX do Banco Central (o link `?unidade=reais` já abre em reais);
+- a média do mês base e o último fechamento em Chicago;
+- os últimos 2 anos de preço, com a previsão e a faixa no fim;
+- os fatores que mais pesaram na previsão (a conta do Ridge separada por grupo de features);
+- como foi a previsão do mês anterior e os acertos dos últimos 12 meses;
+- um glossário, a comparação previsto × real do teste e os dados em CSV, em "Como a previsão é feita".
+
+![App com dados de exemplo](docs/app.png)
 
 Fiz o app para ajudar a planejar compras, vendas e contratos pela média do mês, e não como recomendação de investimento. Se alguma fonte estiver fora do ar, ele mostra a última previsão salva e avisa se ela já venceu. Para abrir no computador:
 
