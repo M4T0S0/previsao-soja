@@ -16,6 +16,14 @@ BUSHELS_POR_T = 1000 / 27.2155
 SACA_KG = 60
 MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho",
          "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"]
+REPOSITORIO = "https://github.com/M4T0S0/previsao-soja"
+FATORES = {
+    "fim_do_mes": "Como o mês terminou em Chicago",
+    "preco_recente": "Tendência recente do preço",
+    "sazonalidade": "Época do ano",
+    "enso": "El Niño / La Niña",
+    "fundos": "Posição dos grandes fundos",
+}
 
 st.set_page_config(page_title="Preço da soja", page_icon="🌱", layout="centered")
 
@@ -36,60 +44,63 @@ st.markdown(f"""
 html, body, [class*="css"], .stMarkdown, .stCaption {{ font-family: 'Inter', sans-serif; }}
 .block-container {{ padding-top: 3rem; max-width: 760px; }}
 header[data-testid="stHeader"] {{ background: transparent; }}
-.marca {{ color: {VERDE}; font-weight: 600; font-size: .8125rem; letter-spacing: .06em; }}
-.titulo {{ color: {TEXTO}; font-size: 1.875rem; font-weight: 700; letter-spacing: -.02em; margin: .25rem 0 1.5rem; }}
+.titulo {{ color: {TEXTO}; font-size: 1.875rem; font-weight: 700; letter-spacing: -.02em; margin: 0 0 .25rem; }}
+.sub {{ color: {SUAVE}; font-size: .875rem; margin-bottom: 1rem; }}
 .cartao {{ background: {CARTAO}; border: 1px solid {BORDA}; border-radius: .75rem; padding: 1.75rem 2rem;
            box-shadow: 0 1px 2px rgba(17,24,39,.04); }}
 .rotulo {{ color: {SUAVE}; font-size: .875rem; }}
 .valor {{ color: {TEXTO}; font-size: 3rem; font-weight: 700; letter-spacing: -.03em; line-height: 1.1;
           font-variant-numeric: tabular-nums; margin: .25rem 0 .5rem; }}
 .valor small {{ font-size: 1.125rem; font-weight: 500; color: {SUAVE}; letter-spacing: 0; }}
-.variacao {{ display: inline-block; font-size: .875rem; font-weight: 500; padding: .125rem .625rem; border-radius: 999px; }}
-.faixa {{ color: {TEXTO}; font-size: 1rem; margin-top: 1rem; }}
-.faixa b {{ font-variant-numeric: tabular-nums; }}
-.linha {{ display: flex; gap: 1rem; margin: 1rem 0 2rem; }}
-.mini {{ flex: 1; background: {CARTAO}; border: 1px solid {BORDA}; border-radius: .75rem; padding: 1rem 1.25rem; }}
-.mini .num {{ color: {TEXTO}; font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; }}
-.aviso {{ color: {SUAVE}; font-size: .8125rem; text-align: center; margin: 1.5rem 0 1rem; }}
-.legenda {{ color: {SUAVE}; font-size: .8125rem; }}
-.reais {{ color: {SUAVE}; font-size: 1rem; margin: -.25rem 0 .75rem; font-variant-numeric: tabular-nums; }}
-.faixa small, .mini small {{ display: block; color: {SUAVE}; font-size: .8125rem; margin-top: .25rem; }}
-.vencida {{ border: 1px solid {LINHA}; border-radius: .75rem; padding: .875rem 1.25rem; margin-bottom: 1rem;
-            color: {TEXTO}; font-size: .9375rem; }}
-.passado {{ background: {CARTAO}; border: 1px solid {BORDA}; border-radius: .75rem; padding: 1rem 1.25rem;
-            margin: -1rem 0 2rem; color: {TEXTO}; font-size: .9375rem; }}
-.passado b {{ font-variant-numeric: tabular-nums; }}
-@media (max-width: 640px) {{
-  .block-container {{ padding-top: 2rem; }}
-  .titulo {{ font-size: 1.5rem; }}
-  .valor {{ font-size: 2.5rem; }}
-  .cartao {{ padding: 1.25rem 1.25rem; }}
-  .linha {{ flex-direction: column; gap: .75rem; }}
-}}
-.sub {{ color: {SUAVE}; font-size: .875rem; margin: -1rem 0 1.5rem; }}
-.titulo {{ margin-bottom: 1.25rem; }}
+.outra {{ color: {SUAVE}; font-size: 1rem; margin: -.25rem 0 .75rem; font-variant-numeric: tabular-nums; }}
+.variacao {{ display: inline-block; font-size: .875rem; font-weight: 500; padding: .125rem .625rem; border-radius: 999px;
+             color: {SELO}; background: {BORDA}; }}
+.faixa {{ color: {TEXTO}; font-size: 1rem; margin-top: 1.25rem; }}
 .barra {{ position: relative; height: .5rem; border-radius: 999px; background: {BORDA}; margin: 1rem 0 .5rem; }}
 .barra .faixa-v {{ position: absolute; top: 0; bottom: 0; border-radius: 999px; background: {VERDE_FAIXA}; }}
 .barra .ponto {{ position: absolute; top: 50%; width: .875rem; height: .875rem; border-radius: 50%;
                  transform: translate(-50%, -50%); background: {VERDE}; box-shadow: 0 0 0 3px {CARTAO}; }}
-.barra .ponto.vazio {{ background: {CARTAO}; border: 2px solid {SUAVE}; box-shadow: none; }}
-.barra .tag {{ position: absolute; bottom: 1.1rem; transform: translateX(-50%); font-size: .8125rem; font-weight: 600;
-               color: {VERDE}; white-space: nowrap; font-variant-numeric: tabular-nums; }}
 .extremos {{ position: relative; height: 1.25rem; color: {SUAVE}; font-size: .8125rem; font-variant-numeric: tabular-nums; }}
 .extremos span {{ position: absolute; transform: translateX(-50%); white-space: nowrap; }}
 .nota {{ color: {SUAVE}; font-size: .8125rem; margin-top: .75rem; }}
-.passado .topo {{ display: flex; justify-content: space-between; align-items: center; gap: .75rem; margin-bottom: .75rem; }}
-.passado .topo b {{ font-weight: 600; }}
+.linha {{ display: flex; gap: 1rem; margin: 1rem 0; }}
+.mini {{ flex: 1; background: {CARTAO}; border: 1px solid {BORDA}; border-radius: .75rem; padding: 1rem 1.25rem; }}
+.mini .num {{ color: {TEXTO}; font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; }}
+.mini small {{ display: block; color: {SUAVE}; font-size: .8125rem; margin-top: .25rem; }}
+.pilha {{ display: flex; flex-direction: column; gap: 1rem; margin-bottom: 2rem; }}
+.bloco {{ background: {CARTAO}; border: 1px solid {BORDA}; border-radius: .75rem; padding: 1rem 1.25rem;
+          color: {TEXTO}; font-size: .9375rem; }}
+.bloco .topo {{ display: flex; justify-content: space-between; align-items: center; gap: .75rem; margin-bottom: .75rem; }}
+.bloco .topo b {{ font-weight: 600; }}
 .chip {{ font-size: .75rem; font-weight: 600; padding: .125rem .625rem; border-radius: 999px; white-space: nowrap; }}
 .trio {{ display: flex; gap: 2rem; }}
 .trio div {{ color: {SUAVE}; font-size: .8125rem; }}
-.trio b {{ display: block; color: {TEXTO}; font-size: 1.125rem; font-weight: 600; }}
-.aviso {{ text-align: left; margin: .5rem 0 1.5rem; }}
+.trio b {{ display: block; color: {TEXTO}; font-size: 1.125rem; font-weight: 600; font-variant-numeric: tabular-nums; }}
+.fator {{ display: grid; grid-template-columns: 1fr 10rem 3.75rem; align-items: center; gap: .75rem; padding: .375rem 0; }}
+.fator .eixo {{ position: relative; height: .5rem; background: {BORDA}; border-radius: 999px; }}
+.fator .eixo i {{ position: absolute; top: 0; bottom: 0; border-radius: 999px; background: {VERDE}; }}
+.fator .eixo::after {{ content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: {SUAVE}; }}
+.fator span:last-child {{ text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }}
+.pontos {{ display: flex; justify-content: space-between; margin: .25rem 0 .5rem; }}
+.pontos div {{ display: flex; flex-direction: column; align-items: center; gap: .25rem; color: {SUAVE}; font-size: .6875rem; }}
+.pontos i {{ width: .875rem; height: .875rem; border-radius: 50%; }}
+.alerta {{ background: {ALERTA_BG}; color: {ALERTA_TXT}; border-radius: .75rem; padding: .875rem 1.25rem; margin-bottom: 1rem;
+           font-size: .9375rem; }}
+.legenda {{ color: {SUAVE}; font-size: .8125rem; }}
+.aviso {{ color: {SUAVE}; font-size: .8125rem; margin: 1rem 0 1.5rem; }}
+.creditos {{ color: {SUAVE}; font-size: .8125rem; border-top: 1px solid {BORDA}; padding-top: 1rem; line-height: 1.6; }}
+.creditos b {{ color: {TEXTO}; font-weight: 600; }}
+.creditos a {{ color: {VERDE}; text-decoration: none; }}
+div[data-testid="stSegmentedControl"] {{ margin-bottom: .25rem; }}
 @media (max-width: 640px) {{
-  .linha {{ flex-direction: row !important; gap: .75rem !important; }}
+  .block-container {{ padding-top: 2rem; }}
+  .titulo {{ font-size: 1.5rem; }}
+  .valor {{ font-size: 2.5rem; }}
+  .cartao {{ padding: 1.25rem; }}
+  .linha {{ gap: .75rem; }}
   .mini {{ padding: .875rem 1rem; }}
   .trio {{ gap: 1.25rem; }}
-  .sub {{ margin-top: -.75rem; }}
+  .fator {{ grid-template-columns: 1fr 4.5rem 3.5rem; gap: .5rem; font-size: .875rem; }}
 }}
 h3 {{ font-size: 1.125rem !important; font-weight: 600 !important; color: {TEXTO}; }}
 </style>
@@ -100,12 +111,20 @@ def mes(periodo: pd.Period) -> str:
     return MESES[periodo.month - 1]
 
 
+def mes_curto(periodo: pd.Period) -> str:
+    return f"{mes(periodo)[:3]}/{periodo.year % 100:02d}"
+
+
 def usd(valor: float) -> str:
     return "US$ " + f"{valor:,.0f}".replace(",", ".")
 
 
 def pct(valor: float) -> str:
     return f"{valor:.1%}".replace(".", ",")
+
+
+def sinal(valor: float) -> str:
+    return ("+" if valor >= 0 else "−") + pct(abs(valor))
 
 
 def brl(valor: float) -> str:
@@ -115,6 +134,23 @@ def brl(valor: float) -> str:
 def saca(usd_t: float) -> float:
     """US$/t para R$ por saca de 60 kg, com o dólar do dia."""
     return usd_t * dolar[0] * SACA_KG / 1000
+
+
+def valor(usd_t: float) -> str:
+    """Preço na unidade escolhida no topo da página."""
+    return brl(saca(usd_t)) if em_reais else usd(usd_t)
+
+
+def outra(usd_t: float) -> str:
+    """O mesmo preço na outra unidade, para aparecer pequeno embaixo."""
+    if em_reais:
+        return f"≈ {usd(usd_t)}/t"
+    return f"≈ {brl(saca(usd_t))}/saca" if dolar else ""
+
+
+def pos(v, lo, hi):
+    """Posição de um valor numa barra horizontal, em % da largura."""
+    return f"{(v - lo) / (hi - lo) * 100:.1f}%"
 
 
 @st.cache_data
@@ -128,7 +164,8 @@ def carregar():
     return previsao, tabela, teste.set_index("mes"), resumo
 
 
-@st.cache_data(ttl=6 * 3600, show_spinner="Buscando os dados mais recentes...")
+@st.cache_data(ttl=6 * 3600, show_spinner="Buscando os dados de hoje no FMI, na NOAA, na CFTC e em Chicago. "
+                                          "Na primeira visita isso pode levar alguns segundos...")
 def previsao_ao_vivo():
     """Previsão com os dados de hoje (FRED, NOAA, CFTC e Yahoo). Devolve None se alguma fonte falhar."""
     try:
@@ -163,15 +200,16 @@ def dolar_hoje():
 
 
 def estilo(fig, altura):
-    fig.update_layout(height=altura, margin=dict(l=0, r=0, t=10, b=0), plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
-                      font=dict(family="Inter, sans-serif", color=SUAVE, size=12), showlegend=False,
-                      hoverlabel=dict(bgcolor=CARTAO, font_color=TEXTO))
+    fig.update_layout(height=altura, margin=dict(l=0, r=0, t=10, b=0), plot_bgcolor="rgba(0,0,0,0)",
+                      paper_bgcolor="rgba(0,0,0,0)", font=dict(family="Inter, sans-serif", color=SUAVE, size=12),
+                      showlegend=False, hoverlabel=dict(bgcolor=CARTAO, font_color=TEXTO, bordercolor=LINHA))
     fig.update_xaxes(showgrid=False, linecolor=LINHA, ticks="")
     fig.update_yaxes(gridcolor=BORDA, zeroline=False, ticksuffix="  ")
     return fig
 
 
 previsao, tabela, teste, resumo = carregar()
+modelo = ao_vivo.carregar_modelo()
 preco = tabela["preco_usd_t"]
 ao_vivo_ok = previsao_ao_vivo()
 if ao_vivo_ok:  # se alguma fonte estiver fora do ar, fico com a última previsão salva na etapa 08
@@ -183,77 +221,113 @@ var = prevista / atual - 1
 # sem dados ao vivo, a previsão salva pode ser de um mês que já passou: aviso em vez de fingir que é atual
 vencida = not ao_vivo_ok and mes_prev < pd.Timestamp.today().to_period("M")
 dolar = dolar_hoje()
-# alta ou queda não é boa nem ruim para todos (quem compra x quem vende), então o selo fica neutro
-cor_var, fundo_var = SELO, BORDA
+cotacao = cotacao_hoje()
 
-# 1. a resposta: o preço previsto, em destaque
+# 1. topo: título, data e a unidade em que os preços aparecem
 titulo = "Última previsão salva" if vencida else f"Quanto a soja deve custar em {mes(mes_prev)}?"
-aviso_vencida = (f'<div class="vencida">⚠️ Não consegui buscar os dados de hoje. Abaixo está a última previsão salva, '
-                 f'para {mes(mes_prev)} de {mes_prev.year}, um mês que já terminou. Tente de novo mais tarde.</div>') if vencida else ""
-subtitulo = f"Atualizado em {atualizado:%d/%m/%Y} · previsão da média do mês" if ao_vivo_ok else "Previsão da média do mês"
+subtitulo = "Preço internacional, média do mês" + (f" · atualizado em {atualizado:%d/%m/%Y}" if ao_vivo_ok else "")
+st.markdown(f'<div class="titulo">{titulo}</div><div class="sub">{subtitulo}</div>', unsafe_allow_html=True)
+em_reais = False
+if dolar:  # sem o dólar do dia não dá para converter, então o seletor só aparece quando ele existe
+    escolha = st.segmented_control("Unidade", ["US$ por tonelada", "R$ por saca de 60 kg"],
+                                   default="US$ por tonelada", label_visibility="collapsed")
+    em_reais = escolha == "R$ por saca de 60 kg"
+unidade = "por saca" if em_reais else "por tonelada"
 
-
-def pos(v, lo, hi):
-    """Posição de um valor na barra da faixa, em % da largura."""
-    return f"{(v - lo) / (hi - lo) * 100:.1f}%"
-
-
-# a barra mostra a faixa de 80% com uma folga dos dois lados
-lo, hi = a80 - (b80 - a80) * 0.35, b80 + (b80 - a80) * 0.35
+# 2. a resposta: o preço previsto e a faixa provável
+aviso_vencida = (f'<div class="alerta"><b>Sem dados de hoje.</b> Não consegui acessar as fontes agora. Abaixo está a última '
+                 f'previsão salva, para {mes(mes_prev)} de {mes_prev.year}, um mês que já terminou. '
+                 f'Tente de novo mais tarde.</div>') if vencida else ""
+lo, hi = a80 - (b80 - a80) * 0.35, b80 + (b80 - a80) * 0.35  # a barra tem uma folga dos dois lados da faixa
 barra = (f'<div class="barra"><div class="faixa-v" style="left:{pos(a80, lo, hi)};right:calc(100% - {pos(b80, lo, hi)})"></div>'
          f'<div class="ponto" style="left:{pos(prevista, lo, hi)}"></div></div>'
-         f'<div class="extremos"><span style="left:{pos(a80, lo, hi)}">{usd(a80)}</span>'
-         f'<span style="left:{pos(prevista, lo, hi)};color:{VERDE};font-weight:600">{usd(prevista)}</span>'
-         f'<span style="left:{pos(b80, lo, hi)}">{usd(b80)}</span></div>')
-reais = f'<div class="reais">≈ {brl(saca(prevista))} por saca de 60 kg</div>' if dolar else ""
+         f'<div class="extremos"><span style="left:{pos(a80, lo, hi)}">{valor(a80)}</span>'
+         f'<span style="left:{pos(prevista, lo, hi)};color:{VERDE};font-weight:600">{valor(prevista)}</span>'
+         f'<span style="left:{pos(b80, lo, hi)}">{valor(b80)}</span></div>')
 st.markdown(f"""
-<div class="marca">PREÇO INTERNACIONAL DA SOJA</div>
-<div class="titulo">{titulo}</div>
-<div class="sub">{subtitulo}</div>
 {aviso_vencida}
 <div class="cartao">
   <div class="rotulo">Preço médio previsto para {mes(mes_prev)} de {mes_prev.year}</div>
-  <div class="valor">{usd(prevista)} <small>por tonelada</small></div>
-  {reais}
-  <span class="variacao" style="color:{cor_var}; background:{fundo_var}">{'▲' if var >= 0 else '▼'} {pct(abs(var))} em relação a {mes(mes_base)}</span>
+  <div class="valor">{valor(prevista)} <small>{unidade}</small></div>
+  <div class="outra">{outra(prevista)}</div>
+  <span class="variacao">{'▲' if var >= 0 else '▼'} {pct(abs(var))} em relação a {mes(mes_base)}</span>
   <div class="faixa">Faixa provável</div>
   {barra}
   <div class="nota">Nos {len(teste) // 12} anos em que testei o modelo, o preço real ficou numa faixa assim em 8 de cada 10 meses.</div>
 </div>
 """, unsafe_allow_html=True)
 
-cotacao = cotacao_hoje()
-hoje = usd(cotacao[0]) if cotacao else "indisponível"
-hoje_reais = f"<small>≈ {brl(saca(cotacao[0]))}/saca</small>" if cotacao and dolar else ""
-base_reais = f"<small>≈ {brl(saca(atual))}/saca</small>" if dolar else ""
+# 3. referência: a média do mês base e o último fechamento em Chicago
 quando = f"Fechamento de {cotacao[1]:%d/%m}" if cotacao else "Último fechamento"
 st.markdown(f"""
 <div class="linha">
-  <div class="mini"><div class="rotulo">Média de {mes(mes_base)}</div><div class="num">{usd(atual)}</div>{base_reais}</div>
-  <div class="mini"><div class="rotulo">{quando}</div><div class="num">{hoje}</div>{hoje_reais}</div>
+  <div class="mini"><div class="rotulo">Média de {mes(mes_base)}</div><div class="num">{valor(atual)}</div><small>{outra(atual)}</small></div>
+  <div class="mini"><div class="rotulo">{quando}</div><div class="num">{valor(cotacao[0]) if cotacao else "indisponível"}</div>
+    <small>{outra(cotacao[0]) if cotacao else ""}</small></div>
 </div>
 """, unsafe_allow_html=True)
+
+# 4. por que o modelo acha isso, como foi o mês passado e os acertos recentes
+blocos = []
+fatores = previsao.get("fatores")
+if fatores is None and mes_base in tabela.index:  # a previsão salva não guardou os fatores: refaço a conta
+    fatores = ao_vivo.contribuicoes(tabela.loc[mes_base], modelo)
+if fatores:
+    principais = sorted(fatores.items(), key=lambda kv: -abs(kv[1]))[:3]
+    escala = max(abs(v) for _, v in principais) * 2.2
+    linhas = ""
+    for nome, v in principais:
+        esq = pos(min(v, 0), -escala, escala)
+        larg = f"{abs(v) / (2 * escala) * 100:.1f}%"
+        linhas += (f'<div class="fator"><span>{FATORES[nome]}</span><div class="eixo"><i style="left:{esq};width:{larg}"></i></div>'
+                   f'<span>{sinal(np.expm1(v))}</span></div>')
+    blocos.append(f"""
+<div class="bloco">
+  <div class="topo"><b>O que mais pesou nesta previsão</b></div>
+  {linhas}
+  <div class="nota">Quanto cada fator empurra o preço para cima (+) ou para baixo (−) em relação à média de {mes(mes_base)}.</div>
+</div>""")
 
 passado = previsao.get("mes_passado")
 if passado:
     m = pd.Period(passado["mes"], "M")
     erro = passado["real"] / passado["previsto"] - 1
     a, b = passado["faixa_80"]
-    ok = a <= passado["real"] <= b
-    chip = (f'<span class="chip" style="color:{OK_TXT};background:{OK_BG}">Dentro da faixa</span>' if ok else
+    chip = (f'<span class="chip" style="color:{OK_TXT};background:{OK_BG}">Dentro da faixa</span>' if a <= passado["real"] <= b else
             f'<span class="chip" style="color:{ALERTA_TXT};background:{ALERTA_BG}">Fora da faixa</span>')
-    st.markdown(f"""
-<div class="passado">
+    blocos.append(f"""
+<div class="bloco">
   <div class="topo"><b>Como foi em {mes(m)}</b>{chip}</div>
   <div class="trio">
-    <div>Previ<b>{usd(passado['previsto'])}</b></div>
-    <div>Foi<b>{usd(passado['real'])}</b></div>
-    <div>Diferença<b>{'+' if erro >= 0 else '−'}{pct(abs(erro))}</b></div>
+    <div>Previ<b>{valor(passado['previsto'])}</b></div>
+    <div>Foi<b>{valor(passado['real'])}</b></div>
+    <div>Diferença<b>{sinal(erro)}</b></div>
   </div>
-</div>
-""", unsafe_allow_html=True)
+</div>""")
 
-# 2. contexto: últimos 3 anos e a previsão
+# acertos: as previsões do teste (etapa 07), cada uma com a faixa de 80% do modelo final
+base_teste = tabela.loc[teste.index, "preco_usd_t"]
+real_teste = base_teste * np.exp(teste["alvo"])
+prev_teste = base_teste * np.exp(teste["previsao"])
+e_lo, e_hi = modelo["faixas"]["80%"]
+dentro_teste = (real_teste >= base_teste * np.exp(teste["previsao"] + e_lo)) & (real_teste <= base_teste * np.exp(teste["previsao"] + e_hi))
+ultimos = dentro_teste.iloc[-12:]
+pontos = "".join(
+    f'<div title="{mes_curto(m + 1)}: previ {usd(prev_teste[m])}, foi {usd(real_teste[m])}">'
+    f'<i style="background:{VERDE if ok else "transparent"};border:2px solid {VERDE if ok else ALERTA_TXT}"></i>{mes(m + 1)[:1].upper()}</div>'
+    for m, ok in ultimos.items())
+blocos.append(f"""
+<div class="bloco">
+  <div class="topo"><b>Acertos nos últimos 12 meses testados</b>
+    <span class="chip" style="color:{SELO};background:{BORDA}">{int(ultimos.sum())} de 12 na faixa</span></div>
+  <div class="pontos">{pontos}</div>
+  <div class="nota">De {mes_curto(ultimos.index[0] + 1)} a {mes_curto(ultimos.index[-1] + 1)}.
+    Bolinha cheia: o preço real ficou dentro da faixa. Vazia: ficou fora.
+    No teste inteiro, foram {int(dentro_teste.sum())} de {len(dentro_teste)} meses.</div>
+</div>""")
+st.markdown(f'<div class="pilha">{"".join(blocos)}</div>', unsafe_allow_html=True)
+
+# 5. contexto: últimos 2 anos e a previsão
 st.markdown("### Últimos 2 anos e a previsão")
 hist = preco.loc[mes_base - 23:mes_base]
 x0, x1 = mes_base.to_timestamp(), mes_prev.to_timestamp()
@@ -261,21 +335,25 @@ fig = go.Figure()
 fig.add_trace(go.Scatter(x=[x0, x1, x1, x0], y=[atual, b80, a80, atual], mode="lines", fill="toself",
                          fillcolor=VERDE_FAIXA, line=dict(width=0), hoverinfo="skip"))
 fig.add_trace(go.Scatter(x=hist.index.to_timestamp(), y=hist, mode="lines", line=dict(color=TEXTO, width=2),
-                         hovertemplate="%{x|%m/%Y}<br><b>US$ %{y:.0f}</b><extra></extra>"))
-fig.add_trace(go.Scatter(x=[x0, x1], y=[atual, prevista], mode="lines+markers", line=dict(color=VERDE, width=2, dash="dot"),
-                         marker=dict(size=[0, 9], color=VERDE), hovertemplate="previsão<br><b>US$ %{y:.0f}</b><extra></extra>"))
-fig.add_annotation(x=x1, y=prevista, text=f"<b>{prevista:.0f}</b>", showarrow=False, xanchor="left", xshift=8,
+                         customdata=[mes_curto(m) for m in hist.index],
+                         hovertemplate="%{customdata} · <b>US$ %{y:.0f}</b><extra></extra>"))
+fig.add_trace(go.Scatter(x=[x0, x1], y=[atual, prevista], mode="lines", line=dict(color=VERDE, width=2, dash="dot"),
+                         hoverinfo="skip"))
+fig.add_trace(go.Scatter(x=[x1], y=[prevista], mode="markers", marker=dict(size=10, color=VERDE),
+                         error_y=dict(type="data", symmetric=False, array=[b80 - prevista], arrayminus=[prevista - a80],
+                                      color=VERDE, thickness=2, width=6),
+                         hovertemplate=f"previsão para {mes_curto(mes_prev)} · <b>US$ %{{y:.0f}}</b><br>"
+                                       f"faixa provável: {usd(a80)} a {usd(b80)}<extra></extra>"))
+fig.add_annotation(x=x1, y=b80, text=f"<b>{prevista:.0f}</b>", showarrow=False, yanchor="bottom", yshift=6,
                    font=dict(color=VERDE, size=13))
 ticks = pd.period_range(hist.index[0], mes_prev, freq="M")[::6]
 fig.update_xaxes(range=[hist.index[0].to_timestamp(), (mes_prev + 3).to_timestamp()], tickvals=ticks.to_timestamp(),
-                 ticktext=[f"{MESES[t.month - 1][:3]}/{t.year % 100:02d}" for t in ticks])
-st.markdown(f'<div class="legenda">US$ por tonelada · a faixa verde é onde o preço deve ficar</div>', unsafe_allow_html=True)
+                 ticktext=[mes_curto(t) for t in ticks])
+st.markdown('<div class="legenda">US$ por tonelada · a faixa verde é onde o preço deve ficar</div>', unsafe_allow_html=True)
 st.plotly_chart(estilo(fig, 320), width="stretch", config={"displayModeBar": False})
 
-cambio = (f"Valores em reais com o dólar PTAX de {brl(dolar[0])} ({dolar[1]:%d/%m}), sem frete nem prêmio de porto."
-          if dolar else "")
-
-# 3. para quem quer saber mais
+# 6. para quem quer saber mais
+meses_chicago = previsao.get("meses_de_chicago", [])
 with st.expander("Como a previsão é feita"):
     st.markdown(f"""
 Todo mês, o modelo olha para o preço recente da soja, como o mês terminou na bolsa de Chicago,
@@ -284,19 +362,50 @@ o fenômeno El Niño e as apostas dos grandes fundos, e estima a média do mês 
 Testei o modelo nos últimos {len(teste) // 12} anos, sempre prevendo só com o que se sabia na época.
 Em média, ele errou **{pct(np.expm1(resumo['mae']))}** do preço.
 """)
-    real = tabela.loc[teste.index, "preco_usd_t"] * np.exp(teste["alvo"])
-    prev = tabela.loc[teste.index, "preco_usd_t"] * np.exp(teste["previsao"])
-    x = (teste.index + 1).to_timestamp()
-    comp = go.Figure([
-        go.Scatter(x=x, y=real, line=dict(color=TEXTO, width=1.5), hovertemplate="real: US$ %{y:.0f}<extra></extra>"),
-        go.Scatter(x=x, y=prev, line=dict(color=VERDE, width=1.5), hovertemplate="previsto: US$ %{y:.0f}<extra></extra>"),
-    ])
-    comp.update_xaxes(tickformat="%Y")
+    if str(mes_base) in meses_chicago:
+        st.markdown(f"""
+A média de {mes(mes_base)} ainda não foi publicada pelo FMI, que costuma atrasar uns 20 dias.
+Por isso usei a média diária de Chicago no lugar. Nos meus testes, as duas séries diferem só 0,13% em média.
+""")
     st.markdown(f'<div class="legenda"><span style="color:{TEXTO}">●</span> preço real &nbsp;&nbsp; '
                 f'<span style="color:{VERDE}">●</span> previsto</div>', unsafe_allow_html=True)
+    x = (teste.index + 1).to_timestamp()
+    comp = go.Figure([
+        go.Scatter(x=x, y=real_teste, line=dict(color=TEXTO, width=1.5), hovertemplate="real: US$ %{y:.0f}<extra></extra>"),
+        go.Scatter(x=x, y=prev_teste, line=dict(color=VERDE, width=1.5), hovertemplate="previsto: US$ %{y:.0f}<extra></extra>"),
+    ])
+    comp.update_xaxes(tickformat="%Y")
     st.plotly_chart(estilo(comp, 260), width="stretch", config={"displayModeBar": False})
 
+    st.markdown("""
+**O que significa cada coisa**
+
+- **Chicago:** a bolsa americana (CBOT) onde se negocia o contrato de soja mais usado no mundo. O fechamento é o preço do último pregão.
+- **FMI:** o Fundo Monetário Internacional publica todo mês o preço médio internacional da soja. É essa série que o modelo prevê.
+- **Faixa provável:** o intervalo em que o preço real caiu em 8 de cada 10 meses do teste. Fora dela não é impossível, só menos comum.
+- **Por que a média do mês:** contratos e planejamento usam a média. Prever o preço de um dia específico não funcionou melhor do que repetir o preço de ontem.
+- **El Niño / La Niña:** aquecimento ou resfriamento do Oceano Pacífico, que muda as chuvas nas regiões produtoras.
+- **Grandes fundos:** quanto os fundos especulativos estão apostando na alta ou na queda em Chicago, segundo o relatório semanal da CFTC.
+""")
+
+    historico = pd.DataFrame({"mes": preco.index.astype(str), "preco_usd_t": preco.round(2).to_numpy()})
+    linha_prev = pd.DataFrame([{"mes_previsto": str(mes_prev), "preco_previsto_usd_t": round(prevista, 2),
+                                "faixa_80_min": round(a80, 2), "faixa_80_max": round(b80, 2),
+                                "mes_base": str(mes_base), "media_mes_base_usd_t": round(atual, 2)}])
+    col1, col2 = st.columns(2)
+    # ; e vírgula decimal para abrir direto no Excel em português
+    col1.download_button("Baixar histórico (CSV)", historico.to_csv(index=False, sep=";", decimal=","),
+                         "soja_historico.csv", "text/csv", width="stretch")
+    col2.download_button("Baixar previsão (CSV)", linha_prev.to_csv(index=False, sep=";", decimal=","),
+                         "soja_previsao.csv", "text/csv", width="stretch")
+
+cambio = (f" Valores em reais com o dólar PTAX de {brl(dolar[0])} ({dolar[1]:%d/%m}), sem frete nem prêmio de porto."
+          if dolar else "")
 st.markdown(f'<div class="aviso">Feito para ajudar a planejar compras, vendas e contratos pela média do mês. '
-            f'Não é recomendação de investimento. {cambio}</div>', unsafe_allow_html=True)
-st.caption("Projeto da disciplina Oficina de Projetos em Ciência de Dados e IA · UTFPR · "
-           "Dados: FMI, NOAA, CFTC, Yahoo Finance e Banco Central")
+            f'Não é recomendação de investimento.{cambio}</div>', unsafe_allow_html=True)
+st.markdown(f"""
+<div class="creditos">
+  Feito por <b>Matheus Leineker Stanula</b> · orientação do Prof. Dr. Luiz Fernando Puttow Southier<br>
+  Oficina de Projetos em Ciência de Dados e IA · UTFPR · <a href="{REPOSITORIO}" target="_blank">código no GitHub</a>
+</div>
+""", unsafe_allow_html=True)

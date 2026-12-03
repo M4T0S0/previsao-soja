@@ -45,6 +45,31 @@ def completar_com_chicago(preco: pd.Series, diario: pd.Series, hoje: pd.Timestam
     return pd.concat([preco, faltam.rename(preco.name)]), [str(m) for m in faltam.index]
 
 
+# grupos de features que aparecem no app como "o que puxou a previsão"
+GRUPOS = {
+    "fim_vs_media": "fim_do_mes", "ultima_semana": "fim_do_mes",
+    "dlog_preco": "preco_recente", "dlog_preco_lag1": "preco_recente", "tendencia_3m": "preco_recente",
+    "mes_sin": "sazonalidade", "mes_cos": "sazonalidade",
+    "oni": "enso", "oni_lag2": "enso", "oni_lag8": "enso", "oni_var3": "enso",
+    "fundos_liquido": "fundos", "fundos_var": "fundos",
+}
+
+
+def contribuicoes(linha: pd.Series, modelo: dict) -> dict:
+    """Quanto cada grupo de features empurrou a variação prevista (em log).
+
+    No Ridge padronizado, a parte de cada feature é coeficiente × (x − média) / desvio.
+    O fim_vs_media também entra inteiro, porque o modelo prevê só o que vai além dele.
+    Somando os grupos e o intercepto, dá exatamente a variação prevista.
+    """
+    colunas = modelo["colunas"]
+    coef = modelo["coef"].loc[colunas]
+    x = linha[colunas].astype(float)
+    parte = coef["coeficiente"] * (x - coef["media"]) / coef["desvio_padrao"]
+    parte["fim_vs_media"] += x["fim_vs_media"]
+    return {g: float(parte[[c for c in colunas if GRUPOS[c] == g]].sum()) for g in dict.fromkeys(GRUPOS.values())}
+
+
 def prever(tabela: pd.DataFrame, modelo: dict) -> dict:
     """Previsão da média do mês seguinte ao último mês da tabela com todas as features."""
     colunas = modelo["colunas"]
@@ -60,6 +85,7 @@ def prever(tabela: pd.DataFrame, modelo: dict) -> dict:
         "variacao_log": variacao, "preco_previsto": float(preco_atual * np.exp(variacao)),
         "preco_ultimo_dia": float(preco_atual * np.exp(tabela.at[mes_base, "fim_vs_media"])),
         "faixas": {n: [float(preco_atual * np.exp(variacao + e)) for e in f] for n, f in modelo["faixas"].items()},
+        "fatores": contribuicoes(completos.loc[mes_base], modelo),
     }
 
 
