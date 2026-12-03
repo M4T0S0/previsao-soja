@@ -24,9 +24,11 @@ ESCURO = st.context.theme.type == "dark"
 if ESCURO:
     VERDE, VERDE_FAIXA = "#10b981", "rgba(16,185,129,0.22)"
     TEXTO, SUAVE, LINHA, BORDA, CARTAO, SELO = "#e5e7eb", "#9ca3af", "#374151", "#262a31", "#1a1d23", "#d1d5db"
+    OK_TXT, OK_BG, ALERTA_TXT, ALERTA_BG = "#6ee7b7", "rgba(16,185,129,0.14)", "#fcd34d", "rgba(245,158,11,0.14)"
 else:
     VERDE, VERDE_FAIXA = "#047857", "rgba(4,120,87,0.15)"
-    TEXTO, SUAVE, LINHA, BORDA, CARTAO, SELO = "#111827", "#6b7280", "#d1d5db", "#f3f4f6", "#ffffff", "#374151"
+    TEXTO, SUAVE, LINHA, BORDA, CARTAO, SELO = "#111827", "#6b7280", "#d1d5db", "#e5e7eb", "#ffffff", "#374151"
+    OK_TXT, OK_BG, ALERTA_TXT, ALERTA_BG = "#065f46", "#d1fae5", "#92400e", "#fef3c7"
 
 st.markdown(f"""
 <style>
@@ -63,6 +65,31 @@ header[data-testid="stHeader"] {{ background: transparent; }}
   .valor {{ font-size: 2.5rem; }}
   .cartao {{ padding: 1.25rem 1.25rem; }}
   .linha {{ flex-direction: column; gap: .75rem; }}
+}}
+.sub {{ color: {SUAVE}; font-size: .875rem; margin: -1rem 0 1.5rem; }}
+.titulo {{ margin-bottom: 1.25rem; }}
+.barra {{ position: relative; height: .5rem; border-radius: 999px; background: {BORDA}; margin: 1rem 0 .5rem; }}
+.barra .faixa-v {{ position: absolute; top: 0; bottom: 0; border-radius: 999px; background: {VERDE_FAIXA}; }}
+.barra .ponto {{ position: absolute; top: 50%; width: .875rem; height: .875rem; border-radius: 50%;
+                 transform: translate(-50%, -50%); background: {VERDE}; box-shadow: 0 0 0 3px {CARTAO}; }}
+.barra .ponto.vazio {{ background: {CARTAO}; border: 2px solid {SUAVE}; box-shadow: none; }}
+.barra .tag {{ position: absolute; bottom: 1.1rem; transform: translateX(-50%); font-size: .8125rem; font-weight: 600;
+               color: {VERDE}; white-space: nowrap; font-variant-numeric: tabular-nums; }}
+.extremos {{ position: relative; height: 1.25rem; color: {SUAVE}; font-size: .8125rem; font-variant-numeric: tabular-nums; }}
+.extremos span {{ position: absolute; transform: translateX(-50%); white-space: nowrap; }}
+.nota {{ color: {SUAVE}; font-size: .8125rem; margin-top: .75rem; }}
+.passado .topo {{ display: flex; justify-content: space-between; align-items: center; gap: .75rem; margin-bottom: .75rem; }}
+.passado .topo b {{ font-weight: 600; }}
+.chip {{ font-size: .75rem; font-weight: 600; padding: .125rem .625rem; border-radius: 999px; white-space: nowrap; }}
+.trio {{ display: flex; gap: 2rem; }}
+.trio div {{ color: {SUAVE}; font-size: .8125rem; }}
+.trio b {{ display: block; color: {TEXTO}; font-size: 1.125rem; font-weight: 600; }}
+.aviso {{ text-align: left; margin: .5rem 0 1.5rem; }}
+@media (max-width: 640px) {{
+  .linha {{ flex-direction: row !important; gap: .75rem !important; }}
+  .mini {{ padding: .875rem 1rem; }}
+  .trio {{ gap: 1.25rem; }}
+  .sub {{ margin-top: -.75rem; }}
 }}
 h3 {{ font-size: 1.125rem !important; font-weight: 600 !important; color: {TEXTO}; }}
 </style>
@@ -136,7 +163,7 @@ def dolar_hoje():
 
 
 def estilo(fig, altura):
-    fig.update_layout(height=altura, margin=dict(l=0, r=0, t=10, b=0), plot_bgcolor=CARTAO, paper_bgcolor="rgba(0,0,0,0)",
+    fig.update_layout(height=altura, margin=dict(l=0, r=0, t=10, b=0), plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
                       font=dict(family="Inter, sans-serif", color=SUAVE, size=12), showlegend=False,
                       hoverlabel=dict(bgcolor=CARTAO, font_color=TEXTO))
     fig.update_xaxes(showgrid=False, linecolor=LINHA, ticks="")
@@ -163,32 +190,47 @@ cor_var, fundo_var = SELO, BORDA
 titulo = "Última previsão salva" if vencida else f"Quanto a soja deve custar em {mes(mes_prev)}?"
 aviso_vencida = (f'<div class="vencida">⚠️ Não consegui buscar os dados de hoje. Abaixo está a última previsão salva, '
                  f'para {mes(mes_prev)} de {mes_prev.year}, um mês que já terminou. Tente de novo mais tarde.</div>') if vencida else ""
+subtitulo = f"Atualizado em {atualizado:%d/%m/%Y} · previsão da média do mês" if ao_vivo_ok else "Previsão da média do mês"
+
+
+def pos(v, lo, hi):
+    """Posição de um valor na barra da faixa, em % da largura."""
+    return f"{(v - lo) / (hi - lo) * 100:.1f}%"
+
+
+# a barra mostra a faixa de 80% com uma folga dos dois lados
+lo, hi = a80 - (b80 - a80) * 0.35, b80 + (b80 - a80) * 0.35
+barra = (f'<div class="barra"><div class="faixa-v" style="left:{pos(a80, lo, hi)};right:calc(100% - {pos(b80, lo, hi)})"></div>'
+         f'<div class="ponto" style="left:{pos(prevista, lo, hi)}"></div></div>'
+         f'<div class="extremos"><span style="left:{pos(a80, lo, hi)}">{usd(a80)}</span>'
+         f'<span style="left:{pos(prevista, lo, hi)};color:{VERDE};font-weight:600">{usd(prevista)}</span>'
+         f'<span style="left:{pos(b80, lo, hi)}">{usd(b80)}</span></div>')
 reais = f'<div class="reais">≈ {brl(saca(prevista))} por saca de 60 kg</div>' if dolar else ""
 st.markdown(f"""
 <div class="marca">PREÇO INTERNACIONAL DA SOJA</div>
 <div class="titulo">{titulo}</div>
+<div class="sub">{subtitulo}</div>
 {aviso_vencida}
 <div class="cartao">
   <div class="rotulo">Preço médio previsto para {mes(mes_prev)} de {mes_prev.year}</div>
   <div class="valor">{usd(prevista)} <small>por tonelada</small></div>
   {reais}
   <span class="variacao" style="color:{cor_var}; background:{fundo_var}">{'▲' if var >= 0 else '▼'} {pct(abs(var))} em relação a {mes(mes_base)}</span>
-  <div class="faixa">Faixa provável: <b>{usd(a80)}</b> a <b>{usd(b80)}</b>
-    <small>Nos {len(teste) // 12} anos em que testei o modelo, o preço real caiu numa faixa assim em 8 de cada 10 meses.</small></div>
+  <div class="faixa">Faixa provável</div>
+  {barra}
+  <div class="nota">Nos {len(teste) // 12} anos em que testei o modelo, o preço real ficou numa faixa assim em 8 de cada 10 meses.</div>
 </div>
 """, unsafe_allow_html=True)
 
-# se o FMI ainda não publicou o mês base, ele vem da média diária de Chicago (etapa 10)
-nota_base = " (Chicago)" if str(mes_base) in previsao.get("meses_de_chicago", []) else ""
 cotacao = cotacao_hoje()
 hoje = usd(cotacao[0]) if cotacao else "indisponível"
 hoje_reais = f"<small>≈ {brl(saca(cotacao[0]))}/saca</small>" if cotacao and dolar else ""
 base_reais = f"<small>≈ {brl(saca(atual))}/saca</small>" if dolar else ""
-quando = f"Chicago, {cotacao[1]:%d/%m}" if cotacao else "Chicago"
+quando = f"Fechamento de {cotacao[1]:%d/%m}" if cotacao else "Último fechamento"
 st.markdown(f"""
 <div class="linha">
-  <div class="mini"><div class="rotulo">Média de {mes(mes_base)}{nota_base}</div><div class="num">{usd(atual)}</div>{base_reais}</div>
-  <div class="mini"><div class="rotulo">Hoje ({quando})</div><div class="num">{hoje}</div>{hoje_reais}</div>
+  <div class="mini"><div class="rotulo">Média de {mes(mes_base)}</div><div class="num">{usd(atual)}</div>{base_reais}</div>
+  <div class="mini"><div class="rotulo">{quando}</div><div class="num">{hoje}</div>{hoje_reais}</div>
 </div>
 """, unsafe_allow_html=True)
 
@@ -197,15 +239,23 @@ if passado:
     m = pd.Period(passado["mes"], "M")
     erro = passado["real"] / passado["previsto"] - 1
     a, b = passado["faixa_80"]
-    dentro = "dentro da faixa prevista ✓" if a <= passado["real"] <= b else "fora da faixa prevista"
+    ok = a <= passado["real"] <= b
+    chip = (f'<span class="chip" style="color:{OK_TXT};background:{OK_BG}">Dentro da faixa</span>' if ok else
+            f'<span class="chip" style="color:{ALERTA_TXT};background:{ALERTA_BG}">Fora da faixa</span>')
     st.markdown(f"""
-<div class="passado">Como foi em {mes(m)}: previ <b>{usd(passado['previsto'])}</b>, e a média{nota_base} foi <b>{usd(passado['real'])}</b>
-({'+' if erro >= 0 else '−'}{pct(abs(erro))}, {dentro}).</div>
+<div class="passado">
+  <div class="topo"><b>Como foi em {mes(m)}</b>{chip}</div>
+  <div class="trio">
+    <div>Previ<b>{usd(passado['previsto'])}</b></div>
+    <div>Foi<b>{usd(passado['real'])}</b></div>
+    <div>Diferença<b>{'+' if erro >= 0 else '−'}{pct(abs(erro))}</b></div>
+  </div>
+</div>
 """, unsafe_allow_html=True)
 
 # 2. contexto: últimos 3 anos e a previsão
-st.markdown("### Últimos 3 anos")
-hist = preco.loc[mes_base - 35:mes_base]
+st.markdown("### Últimos 2 anos e a previsão")
+hist = preco.loc[mes_base - 23:mes_base]
 x0, x1 = mes_base.to_timestamp(), mes_prev.to_timestamp()
 fig = go.Figure()
 fig.add_trace(go.Scatter(x=[x0, x1, x1, x0], y=[atual, b80, a80, atual], mode="lines", fill="toself",
@@ -216,15 +266,14 @@ fig.add_trace(go.Scatter(x=[x0, x1], y=[atual, prevista], mode="lines+markers", 
                          marker=dict(size=[0, 9], color=VERDE), hovertemplate="previsão<br><b>US$ %{y:.0f}</b><extra></extra>"))
 fig.add_annotation(x=x1, y=prevista, text=f"<b>{prevista:.0f}</b>", showarrow=False, xanchor="left", xshift=8,
                    font=dict(color=VERDE, size=13))
-fig.update_xaxes(tickformat="%m/%Y")
+ticks = pd.period_range(hist.index[0], mes_prev, freq="M")[::6]
+fig.update_xaxes(range=[hist.index[0].to_timestamp(), (mes_prev + 3).to_timestamp()], tickvals=ticks.to_timestamp(),
+                 ticktext=[f"{MESES[t.month - 1][:3]}/{t.year % 100:02d}" for t in ticks])
 st.markdown(f'<div class="legenda">US$ por tonelada · a faixa verde é onde o preço deve ficar</div>', unsafe_allow_html=True)
 st.plotly_chart(estilo(fig, 320), width="stretch", config={"displayModeBar": False})
 
-fonte = f"Dados atualizados em {atualizado:%d/%m/%Y}." if ao_vivo_ok else "Mostrando a última previsão salva."
-cambio = (f" Valores em reais com o dólar PTAX de {brl(dolar[0])} ({dolar[1]:%d/%m}), sem frete nem prêmio de porto."
+cambio = (f"Valores em reais com o dólar PTAX de {brl(dolar[0])} ({dolar[1]:%d/%m}), sem frete nem prêmio de porto."
           if dolar else "")
-st.markdown(f'<div class="aviso">{fonte}{cambio}<br>Feito para ajudar a planejar compras, vendas e contratos pela média do mês. '
-            'Não é recomendação de investimento.</div>', unsafe_allow_html=True)
 
 # 3. para quem quer saber mais
 with st.expander("Como a previsão é feita"):
@@ -247,5 +296,7 @@ Em média, ele errou **{pct(np.expm1(resumo['mae']))}** do preço.
                 f'<span style="color:{VERDE}">●</span> previsto</div>', unsafe_allow_html=True)
     st.plotly_chart(estilo(comp, 260), width="stretch", config={"displayModeBar": False})
 
+st.markdown(f'<div class="aviso">Feito para ajudar a planejar compras, vendas e contratos pela média do mês. '
+            f'Não é recomendação de investimento. {cambio}</div>', unsafe_allow_html=True)
 st.caption("Projeto da disciplina Oficina de Projetos em Ciência de Dados e IA · UTFPR · "
            "Dados: FMI, NOAA, CFTC, Yahoo Finance e Banco Central")
