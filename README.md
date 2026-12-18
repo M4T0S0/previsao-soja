@@ -1,6 +1,6 @@
 # Previsão do preço da soja
 
-Este é o meu projeto da disciplina Oficina de Projetos em Ciência de Dados e IA, na UTFPR. Quero descobrir se dá para prever o preço internacional da soja do mês seguinte e, se der, colocar essa previsão numa aplicação web gratuita, feita em Streamlit.
+Este é o meu projeto da disciplina Oficina de Projetos em Ciência de Dados e IA, na UTFPR. Quis descobrir se dá para prever o preço internacional da soja do mês seguinte e colocar essa previsão numa aplicação web gratuita, feita em Streamlit. O app está no ar em [previsao-soja.streamlit.app](https://previsao-soja.streamlit.app).
 
 - **Aluno:** Matheus Leineker Stanula
 - **Orientador:** Dr. Luiz Fernando Puttow Southier
@@ -71,6 +71,12 @@ streamlit run app/app.py
 | Banco Central (SGS, série 1) | Dólar PTAX, só no app |
 
 São todas públicas, e baixo direto, sem precisar de chave de API.
+
+## Relatório final
+
+O relatório final do projeto, com o método, os resultados de cada sprint e a conclusão, está em [`relatorio/relatorio_final.pdf`](relatorio/relatorio_final.pdf).
+
+Em resumo: o Ridge com 13 features erra 25,7% menos que o passeio aleatório (p < 0,001), mas empata com a regra do "último dia" (a média do mês seguinte igual ao último pregão do mês). Isso acontece porque o preço do FMI é uma média mensal, e o fim do mês já mostra onde a média seguinte começa. Por isso apresento o app como ferramenta de planejamento, e não como sinal de investimento.
 
 ## Referência
 
