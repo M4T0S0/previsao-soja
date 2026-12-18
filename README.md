@@ -52,6 +52,8 @@ O app (`app/app.py`) mostra quanto a soja deve custar, em média, no mês corren
 
 ![App com dados de exemplo](docs/app.png)
 
+Gravei também um vídeo curto (1 min 12 s) mostrando o app funcionando: [`docs/video_app.mp4`](docs/video_app.mp4).
+
 Fiz o app para ajudar a planejar compras, vendas e contratos pela média do mês, e não como recomendação de investimento. Se alguma fonte estiver fora do ar, ele mostra a última previsão salva e avisa se ela já venceu. Para abrir no computador:
 
 ```
